@@ -1,11 +1,7 @@
 package jp.idobata.tennismotioncamera.feature.compare
 
 import android.graphics.Bitmap
-import jp.idobata.tennismotioncamera.domain.model.AxisLines
-import jp.idobata.tennismotioncamera.domain.model.BoundingBox
 import jp.idobata.tennismotioncamera.domain.model.Clip
-import jp.idobata.tennismotioncamera.domain.model.JointAngles
-import jp.idobata.tennismotioncamera.domain.model.PoseFrame
 
 data class CompareUiState(
     val clipA: Clip? = null,
@@ -27,22 +23,6 @@ data class CompareUiState(
     val scrubBitmapA: Bitmap? = null,
     val scrubBitmapB: Bitmap? = null,
     val isScrubbing: Boolean = false,
-    // FR-201〜207: ポーズ解析関連
-    val poseEnabled: Boolean = false,
-    val axisEnabled: Boolean = false,
-    val angleEnabled: Boolean = false,
-    val autoZoomEnabled: Boolean = false,
-    val poseAnalysisProgressA: Float? = null,
-    val poseAnalysisProgressB: Float? = null,
-    val currentPoseA: PoseFrame? = null,
-    val currentPoseB: PoseFrame? = null,
-    // FR-203: 軸線
-    val axisLinesA: AxisLines? = null,
-    val axisLinesB: AxisLines? = null,
-    // FR-204: 関節角度
-    val jointAnglesA: JointAngles? = null,
-    val jointAnglesB: JointAngles? = null,
-    // FR-205: バウンディングボックス
-    val boundingBoxA: BoundingBox? = null,
-    val boundingBoxB: BoundingBox? = null
+    // FR-205: 自動ズーム
+    val autoZoomEnabled: Boolean = false
 )

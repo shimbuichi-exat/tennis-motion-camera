@@ -22,9 +22,10 @@ interface PoseFrameDao {
 
     @Query(
         "SELECT * FROM pose_frames WHERE clipId = :clipId " +
-            "AND timestampMs = (SELECT MAX(timestampMs) FROM pose_frames WHERE clipId = :clipId AND timestampMs <= :timestampMs)"
+            "AND timestampMs BETWEEN :timestampMs - :maxDistanceMs AND :timestampMs + :maxDistanceMs " +
+            "ORDER BY ABS(timestampMs - :timestampMs) ASC LIMIT 1"
     )
-    suspend fun getNearestFrame(clipId: String, timestampMs: Long): PoseFrameEntity?
+    suspend fun getNearestFrame(clipId: String, timestampMs: Long, maxDistanceMs: Long = 150L): PoseFrameEntity?
 
     @Query("SELECT COUNT(*) FROM pose_frames WHERE clipId = :clipId")
     suspend fun getFrameCount(clipId: String): Int

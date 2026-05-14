@@ -83,6 +83,18 @@ fun PoseAnalysisProgress(
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
+            } else if (progressA != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("B:", style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        text = "待機中（Aの解析完了後に開始）",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    )
+                }
             }
         }
     }

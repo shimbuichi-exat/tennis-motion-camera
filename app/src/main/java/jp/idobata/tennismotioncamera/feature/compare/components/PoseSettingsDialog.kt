@@ -32,13 +32,13 @@ fun PoseSettingsDialog(
     poseEnabled: Boolean,
     axisEnabled: Boolean,
     angleEnabled: Boolean,
-    autoZoomEnabled: Boolean,
+    autoZoomEnabled: Boolean? = null,
     onModeChanged: (PoseDetectorWrapper.DetectionMode) -> Unit,
     onIntervalChanged: (Long) -> Unit,
     onTogglePose: (Boolean) -> Unit,
     onToggleAxis: (Boolean) -> Unit,
     onToggleAngle: (Boolean) -> Unit,
-    onToggleAutoZoom: (Boolean) -> Unit,
+    onToggleAutoZoom: ((Boolean) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var selectedMode by remember { mutableStateOf(currentMode) }
@@ -69,11 +69,13 @@ fun PoseSettingsDialog(
                     checked = angleEnabled,
                     onCheckedChange = onToggleAngle
                 )
-                ToggleRow(
-                    label = stringResource(R.string.pose_auto_zoom_toggle),
-                    checked = autoZoomEnabled,
-                    onCheckedChange = onToggleAutoZoom
-                )
+                if (autoZoomEnabled != null && onToggleAutoZoom != null) {
+                    ToggleRow(
+                        label = stringResource(R.string.pose_auto_zoom_toggle),
+                        checked = autoZoomEnabled,
+                        onCheckedChange = onToggleAutoZoom
+                    )
+                }
 
                 // Detection mode
                 Text(

@@ -18,23 +18,30 @@ class AnalyzeClipPoseUseCase @Inject constructor(
     )
 
     sealed class AnalysisProgress {
-        data class InProgress(val fraction: Float) : AnalysisProgress()
+        data class InProgress(val fraction: Float, val currentMs: Long) : AnalysisProgress()
         data class Completed(val totalFrames: Int) : AnalysisProgress()
         data class Error(val message: String) : AnalysisProgress()
     }
 
     operator fun invoke(request: AnalysisRequest): Flow<AnalysisProgress> = flow {
         val totalFrames = (request.durationMs / request.intervalMs).toInt().coerceAtLeast(1)
+
+        // 既存キャッシュのタイムスタンプを一括取得してメモリ上で判定
+        val cachedTimestamps = poseRepository.getByClipId(request.clipId)
+            .map { it.timestampMs }
+            .toHashSet()
+
         val frames = mutableListOf<PoseFrame>()
         var processedCount = 0
 
         for (i in 0 until totalFrames) {
             val timestampMs = i * request.intervalMs
 
-            val cached = poseRepository.getByClipAndTimestamp(request.clipId, timestampMs)
-            if (cached != null) {
+            if (timestampMs in cachedTimestamps) {
                 processedCount++
-                emit(AnalysisProgress.InProgress(processedCount.toFloat() / totalFrames))
+                if (processedCount % 10 == 0) {
+                    emit(AnalysisProgress.InProgress(processedCount.toFloat() / totalFrames, timestampMs))
+                }
                 continue
             }
 
@@ -49,14 +56,13 @@ class AnalyzeClipPoseUseCase @Inject constructor(
                 )
             }
 
-            // Batch save every 50 frames
-            if (frames.size >= 50) {
+            if (frames.size >= 30) {
                 poseRepository.save(frames)
                 frames.clear()
             }
 
             processedCount++
-            emit(AnalysisProgress.InProgress(processedCount.toFloat() / totalFrames))
+            emit(AnalysisProgress.InProgress(processedCount.toFloat() / totalFrames, timestampMs))
         }
 
         if (frames.isNotEmpty()) {

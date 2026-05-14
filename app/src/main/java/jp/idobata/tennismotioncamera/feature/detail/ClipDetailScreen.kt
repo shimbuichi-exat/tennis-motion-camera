@@ -16,17 +16,21 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -48,6 +52,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import jp.idobata.tennismotioncamera.R
+import jp.idobata.tennismotioncamera.feature.annotation.AngleHud
+import jp.idobata.tennismotioncamera.feature.annotation.AxisOverlay
+import jp.idobata.tennismotioncamera.feature.annotation.PoseOverlay
+import jp.idobata.tennismotioncamera.feature.compare.components.PoseSettingsDialog
 import jp.idobata.tennismotioncamera.feature.detail.components.FrameStepControl
 import jp.idobata.tennismotioncamera.feature.detail.components.SpeedSelector
 import jp.idobata.tennismotioncamera.feature.memo.MemoListSection
@@ -62,6 +70,7 @@ fun ClipDetailScreen(
     viewModel: ClipDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val poseState by viewModel.poseState.collectAsStateWithLifecycle()
     val clip = uiState.clip ?: return
 
     val isPreview = LocalInspectionMode.current
@@ -72,6 +81,7 @@ fun ClipDetailScreen(
     var isPlaying by remember { mutableStateOf(false) }
     var currentPosition by remember { mutableFloatStateOf(0f) }
     var isSeeking by remember { mutableStateOf(false) }
+    var showPoseSettings by remember { mutableStateOf(false) }
 
     LaunchedEffect(player, uiState.playbackSpeed) {
         player?.playbackParameters = player?.playbackParameters?.withSpeed(uiState.playbackSpeed)
@@ -87,6 +97,7 @@ fun ClipDetailScreen(
                     if (it.duration > 0) {
                         currentPosition = it.currentPosition.toFloat() / it.duration.toFloat()
                     }
+                    viewModel.updatePoseForTimestamp(it.currentPosition)
                 }
             }
         }
@@ -107,6 +118,20 @@ fun ClipDetailScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(onClick = viewModel::startPoseAnalysis) {
+                        Icon(
+                            Icons.Default.Accessibility,
+                            contentDescription = stringResource(R.string.pose_start_analysis)
+                        )
+                    }
+                    IconButton(onClick = { showPoseSettings = true }) {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.pose_settings)
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -119,7 +144,34 @@ fun ClipDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Video player
+            // 解析プログレス
+            poseState.analysisProgress?.let { progress ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.pose_analyzing),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "${(progress * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    TextButton(onClick = viewModel::cancelPoseAnalysis) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            }
+
+            // Video player with pose overlays
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -149,6 +201,22 @@ fun ClipDetailScreen(
                         )
                     }
                 }
+
+                // FR-202: 骨格オーバーレイ
+                if (poseState.poseEnabled) {
+                    PoseOverlay(
+                        poseFrame = poseState.currentPose,
+                        isAnalyzed = poseState.isAnalyzed
+                    )
+                }
+                // FR-203: 軸線オーバーレイ
+                if (poseState.axisEnabled) {
+                    AxisOverlay(axisLines = poseState.axisLines)
+                }
+                // FR-204: 角度オーバーレイ
+                if (poseState.angleEnabled) {
+                    AngleHud(jointAngles = poseState.jointAngles)
+                }
             }
 
             // Play controls
@@ -175,7 +243,7 @@ fun ClipDetailScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FrameStepControl(
@@ -193,12 +261,13 @@ fun ClipDetailScreen(
                             contentDescription = null
                         )
                     }
-
-                    SpeedSelector(
-                        currentSpeed = uiState.playbackSpeed,
-                        onSpeedSelected = viewModel::setPlaybackSpeed
-                    )
                 }
+
+                SpeedSelector(
+                    currentSpeed = uiState.playbackSpeed,
+                    onSpeedSelected = viewModel::setPlaybackSpeed,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -239,6 +308,22 @@ fun ClipDetailScreen(
                 }
             }
         }
+    }
+
+    if (showPoseSettings) {
+        PoseSettingsDialog(
+            currentMode = jp.idobata.tennismotioncamera.data.ml.PoseDetectorWrapper.DetectionMode.ACCURATE,
+            currentIntervalMs = viewModel.analysisIntervalMs,
+            poseEnabled = poseState.poseEnabled,
+            axisEnabled = poseState.axisEnabled,
+            angleEnabled = poseState.angleEnabled,
+            onModeChanged = viewModel::setDetectionMode,
+            onIntervalChanged = viewModel::setAnalysisInterval,
+            onTogglePose = { viewModel.poseManager.togglePose() },
+            onToggleAxis = { viewModel.poseManager.toggleAxis() },
+            onToggleAngle = { viewModel.poseManager.toggleAngle() },
+            onDismiss = { showPoseSettings = false }
+        )
     }
 }
 

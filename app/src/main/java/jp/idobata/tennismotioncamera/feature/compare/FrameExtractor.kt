@@ -12,32 +12,36 @@ class FrameExtractor(private val filePath: String) {
     private val retriever = MediaMetadataRetriever()
     private var released = false
     val durationMs: Long
+    private val targetW: Int
+    private val targetH: Int
 
     init {
         retriever.setDataSource(filePath)
         durationMs = retriever.extractMetadata(
             MediaMetadataRetriever.METADATA_KEY_DURATION
         )?.toLongOrNull() ?: 0L
+
+        val srcW = retriever.extractMetadata(
+            MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+        )?.toIntOrNull() ?: 1920
+        val srcH = retriever.extractMetadata(
+            MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+        )?.toIntOrNull() ?: 1080
+
+        // ML Kit は 480px 程度で十分な精度が出る
+        val maxWidth = 480
+        val scale = (maxWidth.toFloat() / srcW).coerceAtMost(1f)
+        targetW = (srcW * scale).toInt().coerceAtLeast(1)
+        targetH = (srcH * scale).toInt().coerceAtLeast(1)
     }
 
-    suspend fun extractFrame(timestampMs: Long, maxWidth: Int = 1080): Bitmap? =
+    suspend fun extractFrame(timestampMs: Long): Bitmap? =
         withContext(Dispatchers.IO) {
             if (released) return@withContext null
             try {
-                val srcW = retriever.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
-                )?.toIntOrNull() ?: 1920
-                val srcH = retriever.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
-                )?.toIntOrNull() ?: 1080
-
-                val scale = (maxWidth.toFloat() / srcW).coerceAtMost(1f)
-                val targetW = (srcW * scale).toInt().coerceAtLeast(1)
-                val targetH = (srcH * scale).toInt().coerceAtLeast(1)
-
                 retriever.getScaledFrameAtTime(
                     timestampMs * 1000L,
-                    MediaMetadataRetriever.OPTION_CLOSEST,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
                     targetW,
                     targetH
                 )

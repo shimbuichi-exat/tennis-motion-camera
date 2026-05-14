@@ -1,6 +1,5 @@
 package jp.idobata.tennismotioncamera.feature.compare
 
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -47,6 +46,8 @@ fun CompareScreen(
     viewModel: CompareViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val poseA by viewModel.poseStateA.collectAsStateWithLifecycle()
+    val poseB by viewModel.poseStateB.collectAsStateWithLifecycle()
     val annotations by viewModel.annotations.collectAsStateWithLifecycle()
     var showPoseSettings by remember { mutableStateOf(false) }
 
@@ -63,7 +64,6 @@ fun CompareScreen(
                     }
                 },
                 actions = {
-                    // FR-108: 同期トグル
                     IconButton(onClick = viewModel::toggleSync) {
                         Icon(
                             if (uiState.syncEnabled) Icons.Default.Sync
@@ -73,7 +73,6 @@ fun CompareScreen(
                             else stringResource(R.string.compare_sync_off)
                         )
                     }
-                    // FR-109: 描画モード切替
                     IconButton(onClick = viewModel::toggleAnnotationMode) {
                         Icon(
                             if (uiState.isAnnotationMode) Icons.Default.PlayCircle
@@ -83,14 +82,12 @@ fun CompareScreen(
                             else stringResource(R.string.annotation_draw_mode)
                         )
                     }
-                    // FR-201: ポーズ解析開始
                     IconButton(onClick = viewModel::startPoseAnalysis) {
                         Icon(
                             Icons.Default.Accessibility,
                             contentDescription = stringResource(R.string.pose_start_analysis)
                         )
                     }
-                    // ポーズ設定
                     IconButton(onClick = { showPoseSettings = true }) {
                         Icon(
                             Icons.Default.Settings,
@@ -110,20 +107,18 @@ fun CompareScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // FR-207: ポーズ解析プログレス
             PoseAnalysisProgress(
-                progressA = uiState.poseAnalysisProgressA,
-                progressB = uiState.poseAnalysisProgressB,
+                progressA = poseA.analysisProgress,
+                progressB = poseB.analysisProgress,
                 onCancel = viewModel::cancelPoseAnalysis
             )
 
-            // FR-205/206: 自動ズーム・位置合わせの変換パラメータ
             val transformB = if (uiState.autoZoomEnabled) {
                 AutoZoomTransformer.computeCombinedParams(
-                    referenceBox = uiState.boundingBoxA,
-                    targetBox = uiState.boundingBoxB,
-                    referenceFrame = uiState.currentPoseA,
-                    targetFrame = uiState.currentPoseB,
+                    referenceBox = poseA.boundingBox,
+                    targetBox = poseB.boundingBox,
+                    referenceFrame = poseA.currentPose,
+                    targetFrame = poseB.currentPose,
                     viewWidth = 1f,
                     viewHeight = 1f
                 )
@@ -131,7 +126,6 @@ fun CompareScreen(
                 AutoZoomTransformer.TransformParams()
             }
 
-            // FR-107: デュアルプレーヤーレイアウト
             DualPlayerLayout(
                 playerA = viewModel.dualPlayer.playerA,
                 playerB = viewModel.dualPlayer.playerB,
@@ -139,19 +133,18 @@ fun CompareScreen(
                 scrubBitmapB = uiState.scrubBitmapB,
                 transformB = transformB,
                 overlayA = {
-                    // FR-202: 骨格オーバーレイ
-                    if (uiState.poseEnabled) {
-                        PoseOverlay(poseFrame = uiState.currentPoseA)
+                    if (poseA.poseEnabled) {
+                        PoseOverlay(
+                            poseFrame = poseA.currentPose,
+                            isAnalyzed = poseA.isAnalyzed
+                        )
                     }
-                    // FR-203: 軸線オーバーレイ
-                    if (uiState.axisEnabled) {
-                        AxisOverlay(axisLines = uiState.axisLinesA)
+                    if (poseA.axisEnabled) {
+                        AxisOverlay(axisLines = poseA.axisLines)
                     }
-                    // FR-204: 角度オーバーレイ
-                    if (uiState.angleEnabled) {
-                        AngleHud(jointAngles = uiState.jointAnglesA)
+                    if (poseA.angleEnabled) {
+                        AngleHud(jointAngles = poseA.jointAngles)
                     }
-                    // FR-109: 注釈オーバーレイ（クリップA）
                     AnnotationCanvas(
                         clipId = uiState.clipA?.id ?: "",
                         existingAnnotations = annotations,
@@ -171,23 +164,22 @@ fun CompareScreen(
                     )
                 },
                 overlayB = {
-                    // FR-202: 骨格オーバーレイ（クリップB）
-                    if (uiState.poseEnabled) {
-                        PoseOverlay(poseFrame = uiState.currentPoseB)
+                    if (poseB.poseEnabled) {
+                        PoseOverlay(
+                            poseFrame = poseB.currentPose,
+                            isAnalyzed = poseB.isAnalyzed
+                        )
                     }
-                    // FR-203: 軸線オーバーレイ（クリップB）
-                    if (uiState.axisEnabled) {
-                        AxisOverlay(axisLines = uiState.axisLinesB)
+                    if (poseB.axisEnabled) {
+                        AxisOverlay(axisLines = poseB.axisLines)
                     }
-                    // FR-204: 角度オーバーレイ（クリップB）
-                    if (uiState.angleEnabled) {
-                        AngleHud(jointAngles = uiState.jointAnglesB)
+                    if (poseB.angleEnabled) {
+                        AngleHud(jointAngles = poseB.jointAngles)
                     }
                 },
                 modifier = Modifier.weight(1f)
             )
 
-            // FR-108: 同期コントロールバー
             SyncControlBar(
                 isPlaying = uiState.isPlaying,
                 syncEnabled = uiState.syncEnabled,
@@ -218,15 +210,24 @@ fun CompareScreen(
         PoseSettingsDialog(
             currentMode = jp.idobata.tennismotioncamera.data.ml.PoseDetectorWrapper.DetectionMode.ACCURATE,
             currentIntervalMs = viewModel.analysisIntervalMs,
-            poseEnabled = uiState.poseEnabled,
-            axisEnabled = uiState.axisEnabled,
-            angleEnabled = uiState.angleEnabled,
+            poseEnabled = poseA.poseEnabled,
+            axisEnabled = poseA.axisEnabled,
+            angleEnabled = poseA.angleEnabled,
             autoZoomEnabled = uiState.autoZoomEnabled,
             onModeChanged = viewModel::setDetectionMode,
             onIntervalChanged = viewModel::setAnalysisInterval,
-            onTogglePose = { viewModel.togglePose() },
-            onToggleAxis = { viewModel.toggleAxis() },
-            onToggleAngle = { viewModel.toggleAngle() },
+            onTogglePose = {
+                viewModel.poseManagerA.togglePose()
+                viewModel.poseManagerB.togglePose()
+            },
+            onToggleAxis = {
+                viewModel.poseManagerA.toggleAxis()
+                viewModel.poseManagerB.toggleAxis()
+            },
+            onToggleAngle = {
+                viewModel.poseManagerA.toggleAngle()
+                viewModel.poseManagerB.toggleAngle()
+            },
             onToggleAutoZoom = { viewModel.toggleAutoZoom() },
             onDismiss = { showPoseSettings = false }
         )

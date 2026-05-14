@@ -19,7 +19,7 @@ fun SpeedSelector(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         SPEED_OPTIONS.forEach { speed ->
             FilterChip(
