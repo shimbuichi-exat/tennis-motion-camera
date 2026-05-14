@@ -1,5 +1,85 @@
 <resources>
     <string name="app_name">TennisFormCompare</string>
+
+    <!-- Common -->
+    <string name="navigate_back">戻る</string>
+    <string name="save">保存</string>
+    <string name="cancel">キャンセル</string>
+    <string name="delete">削除</string>
+    <string name="ok">OK</string>
+    <string name="error_generic">エラーが発生しました</string>
+
+    <!-- Library -->
     <string name="library_title">ライブラリ</string>
     <string name="library_empty">動画がありません\nクリップを追加してください</string>
+    <string name="library_add_clip">クリップを追加</string>
+    <string name="library_compare">比較</string>
+    <string name="library_delete_confirm_title">クリップを削除</string>
+    <string name="library_delete_confirm_message">「%s」を削除しますか？\n関連するメモと注釈も削除されます。</string>
+    <string name="library_clip_deleted">クリップを削除しました</string>
+    <string name="library_filter_all">すべて</string>
+    <string name="library_sort_date">撮影日順</string>
+    <string name="library_sort_created">追加日順</string>
+
+    <!-- Import -->
+    <string name="import_title">動画を取り込み</string>
+    <string name="import_error">動画の取り込みに失敗しました</string>
+
+    <!-- Metadata Edit -->
+    <string name="metadata_edit_title">クリップ情報</string>
+    <string name="metadata_clip_title">タイトル</string>
+    <string name="metadata_shot_type">ショット種別</string>
+
+    <!-- Clip Detail -->
+    <string name="detail_title">クリップ詳細</string>
+    <string name="detail_speed_label">速度</string>
+    <string name="detail_frame_prev">前フレーム</string>
+    <string name="detail_frame_next">次フレーム</string>
+    <string name="detail_tab_info">情報</string>
+    <string name="detail_tab_memo">メモ</string>
+    <string name="detail_duration">再生時間: %s</string>
+    <string name="detail_resolution">解像度: %1$d x %2$d</string>
+
+    <!-- Compare -->
+    <string name="compare_title">比較</string>
+    <string name="compare_select_title">比較するクリップを選択</string>
+    <string name="compare_clip_a">クリップA</string>
+    <string name="compare_clip_b">クリップB</string>
+    <string name="compare_start">比較開始</string>
+    <string name="compare_sync_on">同期ON</string>
+    <string name="compare_sync_off">同期OFF</string>
+    <string name="compare_align_here">ここで揃える</string>
+    <string name="compare_reset_offset">オフセットリセット</string>
+    <string name="compare_offset_label">オフセット: %s</string>
+    <string name="compare_session_saved">セッションを保存しました</string>
+
+    <!-- Annotation -->
+    <string name="annotation_draw_mode">描画モード</string>
+    <string name="annotation_play_mode">再生モード</string>
+    <string name="annotation_eraser">消しゴム</string>
+    <string name="annotation_clear_all">全消去</string>
+    <string name="annotation_clear_confirm_title">注釈を全消去</string>
+    <string name="annotation_clear_confirm_message">すべての注釈を消去しますか？</string>
+    <string name="annotation_saved">注釈を保存しました</string>
+
+    <!-- Pose / Phase 2 -->
+    <string name="pose_analyzing">ポーズ解析中…</string>
+    <string name="pose_toggle">骨格表示</string>
+    <string name="pose_axis_toggle">軸線表示</string>
+    <string name="pose_angle_toggle">角度表示</string>
+    <string name="pose_auto_zoom_toggle">自動ズーム</string>
+    <string name="pose_settings">ポーズ設定</string>
+    <string name="pose_start_analysis">ポーズ解析</string>
+    <string name="pose_analysis_complete">ポーズ解析が完了しました（%d フレーム）</string>
+    <string name="pose_mode_fast">高速モード</string>
+    <string name="pose_mode_accurate">高精度モード</string>
+    <string name="pose_interval_label">推論間隔</string>
+
+    <!-- Memo -->
+    <string name="memo_add">メモを追加</string>
+    <string name="memo_edit">メモを編集</string>
+    <string name="memo_hint">メモを入力…</string>
+    <string name="memo_empty">メモはありません</string>
+    <string name="memo_timestamp_format">%s に記録</string>
+    <string name="memo_delete_confirm">このメモを削除しますか？</string>
 </resources>
