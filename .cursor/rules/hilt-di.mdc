@@ -1,0 +1,55 @@
+---
+description: Hilt DI モジュール構成と依存注入パターン。
+globs: "**/di/**/*.kt, **/*Module.kt"
+alwaysApply: false
+---
+
+# Hilt DI 規約
+
+## モジュール構成
+
+`core/di/` に以下のモジュールを配置:
+
+| モジュール | 責務 |
+|---|---|
+| `DatabaseModule` | Room AppDatabase と各 DAO の提供 |
+| `RepositoryModule` | Repository interface → Impl のバインド |
+| `DispatcherModule` | CoroutineDispatcher の提供 |
+
+## Dispatcher 注入
+
+直接 `Dispatchers.IO` を使わず、Qualifier で注入する:
+
+```kotlin
+@Module
+@InstallIn(SingletonComponent::class)
+object DispatcherModule {
+    @IoDispatcher
+    @Provides
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @DefaultDispatcher
+    @Provides
+    fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+}
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class IoDispatcher
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class DefaultDispatcher
+```
+
+## コンストラクタインジェクション
+
+- `@Inject constructor` を優先する
+- UseCase, Repository, ViewModel は全てコンストラクタインジェクション
+- ViewModel は `@HiltViewModel` を付与
+
+## スコープ
+
+- Database, DAO: `@Singleton`
+- Repository: `@Singleton`
+- UseCase: スコープなし（呼び出し時に生成）

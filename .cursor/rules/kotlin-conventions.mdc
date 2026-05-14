@@ -1,0 +1,53 @@
+---
+description: Kotlin コーディング規約。命名、Coroutine、エラーハンドリング、ログ等。
+globs: "**/*.kt"
+alwaysApply: false
+---
+
+# Kotlin コーディング規約
+
+## 命名
+
+| 対象 | パターン | 例 |
+|---|---|---|
+| パッケージ | 小文字、複数形は避ける | `feature/library` (OK), `feature/libraries` (NG) |
+| クラス | UpperCamelCase | `LibraryScreen`, `LibraryViewModel` |
+| Screen | `〇〇Screen` | `CompareScreen` |
+| ViewModel | `〇〇ViewModel` | `CompareViewModel` |
+| UseCase | `動詞名詞UseCase` | `ImportClipUseCase` |
+
+## Coroutine
+
+- suspend は UseCase / Repository で完結させる
+- ViewModel は `viewModelScope` を使用
+- Dispatcher は `DispatcherModule` から `@IoDispatcher` 等で注入。直接 `Dispatchers.IO` を書かない
+
+```kotlin
+// OK
+class ImportClipUseCase @Inject constructor(
+    private val repo: ClipRepository,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+)
+
+// NG
+withContext(Dispatchers.IO) { ... }
+```
+
+## エラーハンドリング
+
+- UseCase は `Result<T>` を返す。例外を握りつぶさない
+- ViewModel で `Result.onSuccess` / `onFailure` を処理
+
+## ログ・ID・文字列
+
+- ログ: `Timber.d()` を使用。`Log.d()` 直書き禁止
+- ID生成: `UUID.randomUUID().toString()`
+- UI文字列: 全て `strings.xml` に定義。ハードコード禁止
+
+## 機能要件ID
+
+実装コードに FR-ID をコメントで残す:
+```kotlin
+// FR-107: 並列再生
+fun playBoth() { ... }
+```

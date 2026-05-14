@@ -1,0 +1,31 @@
+---
+description: Git コミットとブランチ運用のルール。タスクID管理。
+globs:
+alwaysApply: false
+---
+
+# Git ワークフロー
+
+## コミットルール
+
+- **1タスク = 1コミット** を推奨
+- コミットメッセージに WBS のタスクIDを含める
+
+```
+[0.4] Hilt導入とTennisFormApplication作成
+[1.5.3] CompareScreen実装（縦/横スプリットレイアウト）
+```
+
+## 進捗管理
+
+- タスク完了時に `doc/PROGRESS.md` の該当行を `[x]` に更新する
+- PROGRESS.md の更新は実装コミットに含めてよい
+
+## gitignore
+
+以下は必ず除外:
+- `signing/` (リリース署名鍵)
+- `local.properties`
+- `.gradle/`
+- `app/build/`
+- `*.apk` (ルート直下)

@@ -1,0 +1,42 @@
+---
+description: MVVM + Clean Architecture のレイヤー設計とパッケージ配置ルール。全会話で自動適用。
+alwaysApply: true
+---
+
+# アーキテクチャルール
+
+## レイヤー構成
+
+```
+[UI(Compose)] → [ViewModel] → [UseCase] → [Repository] → [DataSource(Room / FileSystem / MLKit)]
+```
+
+## 依存方向（厳守）
+
+- `presentation(feature/)` → `domain/` → `data/` の一方向のみ
+- `domain/` は Android SDK・外部ライブラリに依存しない（Pure Kotlin）
+- `data/` が Room, ML Kit, ExoPlayer 等の外部と接する
+
+## パッケージ配置
+
+ルートパッケージ: `jp.idobata.tennismotioncamera`
+
+```
+app/src/main/java/jp/idobata/tennismotioncamera/
+├── core/           # 横断的関心事（共通UI, DI, ユーティリティ）
+├── domain/         # ビジネスロジック（model/, repository/, usecase/）
+├── data/           # データアクセス実装（local/, file/, ml/, mapper/, repository/）
+├── feature/        # 画面別UI（library/, detail/, compare/, annotation/, memo/, import/, analysis/）
+└── navigation/     # ナビゲーション定義
+```
+
+## 配置ルール
+
+- 画面追加 → `feature/<screen_name>/` 配下に Screen, ViewModel, UiState を配置
+- UseCase追加 → `domain/usecase/` に 1ファイル1クラス
+- DB直接アクセスは RepositoryImpl 経由のみ。UseCase/ViewModel から Dao を直接触らない
+- Entity（Room）と domain.model は分離し、`data/mapper/` で変換
+
+## 単一モジュール構成
+
+個人開発のためマルチモジュール化はしない。パッケージで関心を分離する。

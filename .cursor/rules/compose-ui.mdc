@@ -1,0 +1,52 @@
+---
+description: Jetpack Compose UI パターン。状態管理、Composable設計、Material 3。
+globs: "**/feature/**/*.kt, **/core/ui/**/*.kt"
+alwaysApply: false
+---
+
+# Compose UI パターン
+
+## Composable 関数
+
+- UpperCamelCase で命名
+- 状態は引数で受け取る（状態ホイスティング）
+- ViewModel 直接依存は Screen ルート Composable のみ
+
+```kotlin
+// OK: Screen ルートで ViewModel を受け取り、子には状態を渡す
+@Composable
+fun LibraryScreen(viewModel: LibraryViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LibraryContent(uiState = uiState, onClipClick = viewModel::onClipClick)
+}
+
+@Composable
+fun LibraryContent(uiState: LibraryUiState, onClipClick: (String) -> Unit) { ... }
+```
+
+## UiState
+
+- 基本は `data class`
+- `sealed interface` は画面遷移的な状態（Loading / Success / Error）のみに使用
+
+## Material 3
+
+- `MaterialTheme` のカラー・タイポグラフィを直接参照する
+- ハードコードされた色値は使わない
+
+## Preview
+
+- PlayerView は Preview で再生不可のため、Preview 時にはプレースホルダーを表示する分岐を入れる
+
+```kotlin
+@Composable
+fun VideoPlayer(player: ExoPlayer?, modifier: Modifier = Modifier) {
+    if (LocalInspectionMode.current) {
+        Box(modifier.background(Color.DarkGray), contentAlignment = Alignment.Center) {
+            Text("Video Preview", color = Color.White)
+        }
+    } else {
+        AndroidView(factory = { PlayerView(it).apply { this.player = player } }, modifier = modifier)
+    }
+}
+```

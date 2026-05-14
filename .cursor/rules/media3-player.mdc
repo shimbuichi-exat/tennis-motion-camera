@@ -1,0 +1,49 @@
+---
+description: Media3 ExoPlayer の利用規約。デュアルプレイヤー管理、ライフサイクル、同期再生。
+globs: "**/feature/compare/**/*.kt, **/feature/detail/**/*.kt"
+alwaysApply: false
+---
+
+# Media3 / ExoPlayer 規約
+
+## ライフサイクル管理（最重要）
+
+ExoPlayer は 2 インスタンス同時使用する場面がある。必ず `release()` を呼ぶこと。
+
+```kotlin
+DisposableEffect(Unit) {
+    onDispose { player.release() }
+}
+```
+
+- 画面回転時のインスタンス再生成に注意
+- ViewModel で `DualPlayerController` を保持し、`onCleared()` で release
+
+## DualPlayerController パターン
+
+```kotlin
+class DualPlayerController @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
+    val playerA: ExoPlayer = ExoPlayer.Builder(context).build()
+    val playerB: ExoPlayer = ExoPlayer.Builder(context).build()
+    var syncEnabled: Boolean = true
+    var offsetMsB: Long = 0L
+
+    fun seekBoth(timestampMs: Long) {
+        playerA.seekTo(timestampMs)
+        playerB.seekTo(timestampMs + offsetMsB)
+    }
+    fun release() { playerA.release(); playerB.release() }
+}
+```
+
+## フレーム送り
+
+- `SeekParameters.EXACT` を設定して正確なフレームシークを実現
+- 1フレーム単位の移動は動画の FPS から算出
+
+## Compose 連携
+
+- `AndroidView` で `PlayerView` をラップ
+- PlayerView への player 設定は `update` ブロックで行う

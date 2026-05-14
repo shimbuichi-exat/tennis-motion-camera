@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">TennisFormCompare</string>
+    <string name="library_title">ライブラリ</string>
+    <string name="library_empty">動画がありません\nクリップを追加してください</string>
+</resources>

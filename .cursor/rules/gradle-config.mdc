@@ -1,0 +1,39 @@
+---
+description: Gradle ビルド設定と Version Catalog の運用規約。
+globs: "**/*.gradle.kts, **/libs.versions.toml"
+alwaysApply: false
+---
+
+# Gradle / Version Catalog 規約
+
+## Version Catalog (`gradle/libs.versions.toml`)
+
+全ライブラリのバージョンはここに集約する。`build.gradle.kts` にバージョン直書き禁止。
+
+```toml
+[versions]
+compose-bom = "2025.05.00"
+room = "2.7.1"
+
+[libraries]
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+```
+
+## 必須ライブラリ（Phase 1）
+
+| カテゴリ | ライブラリ |
+|---|---|
+| UI | `androidx.compose.*` (BOM管理), `material3` |
+| ナビゲーション | `navigation-compose` |
+| 動画 | `media3-exoplayer`, `media3-ui` |
+| DB | `room-runtime`, `room-ktx`, `room-compiler` (KSP) |
+| DI | `hilt-android`, `hilt-compiler` (KSP), `hilt-navigation-compose` |
+| 画像 | `coil-compose` |
+| ログ | `timber` |
+
+## ビルド設定の要点
+
+- `buildFeatures.compose = true`
+- `buildFeatures.buildConfig = true`
+- KSP プラグイン必須（Room, Hilt）
+- リリースビルドで `isMinifyEnabled = true` + ProGuard ルール

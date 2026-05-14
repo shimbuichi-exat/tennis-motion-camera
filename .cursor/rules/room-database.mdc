@@ -1,0 +1,46 @@
+---
+description: Room データベース層の規約。Entity設計、DAO、Mapper。
+globs: "**/data/local/**/*.kt"
+alwaysApply: false
+---
+
+# Room データベース規約
+
+## Entity / domain.model 分離
+
+- Room Entity は `data/local/entity/` に配置（`@Entity` アノテーション付き）
+- domain model は `domain/model/` に配置（Pure Kotlin、Android依存なし）
+- 変換は `data/mapper/` の拡張関数で行う
+
+```kotlin
+// data/mapper/ClipMapper.kt
+fun ClipEntity.toDomain(): Clip = Clip(id = id, title = title, ...)
+fun Clip.toEntity(): ClipEntity = ClipEntity(id = id, title = title, ...)
+```
+
+## DAO
+
+- 戻り値は `Flow<List<T>>` を基本とする（リアクティブ更新）
+- 単体取得は `Flow<T?>` または `suspend fun`
+- Insert/Update/Delete は `suspend fun`
+
+```kotlin
+@Dao
+interface ClipDao {
+    @Query("SELECT * FROM clips ORDER BY createdAt DESC")
+    fun getAllClips(): Flow<List<ClipEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(clip: ClipEntity)
+}
+```
+
+## TypeConverter
+
+- JSON変換は `Converters.kt` に集約
+- タグリスト等の配列は JSON 文字列で保存
+
+## 座標データ
+
+- 注釈のストローク座標は動画解像度に対する **0〜1 の正規化座標** で保存
+- 画面サイズやズーム変更後も再描画可能にするため
